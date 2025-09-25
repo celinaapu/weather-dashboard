@@ -2,18 +2,16 @@ import React, { useState, useEffect } from "react";
 import {
   Search,
   MapPin,
-  Sun,
   Cloud,
-  CloudRain,
   Wind,
   Droplets,
   Thermometer,
-  Navigation,
   Sunrise,
   Sunset,
   Zap,
 } from "lucide-react";
 
+// --- Type Definitions ---
 interface WeatherData {
   location: string;
   temperature: number;
@@ -44,10 +42,117 @@ interface HourlyForecast {
   windSpeed: number;
 }
 
+// --- Custom SVG Icons to match the requested style ---
+const SunIcon = ({ size = "w-6 h-6", className = "", animate = false }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`${size} text-yellow-400 ${className} ${
+      animate ? "animate-spin" : ""
+    }`}
+  >
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+  </svg>
+);
+
+const MoonIcon = ({ size = "w-6 h-6", className = "", animate = false }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`${size} text-gray-400 ${className} ${
+      animate ? "animate-[spin_20s_linear_infinite]" : ""
+    }`}
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+);
+
+const CloudSunIcon = ({
+  size = "w-6 h-6",
+  className = "",
+  animate = false,
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`${size} text-yellow-400 ${className}`}
+  >
+    <path d="M12 2a4 4 0 0 0-4 4 4 4 0 0 0 4 4" />
+    <path d="M19 16a3 3 0 0 0-3-3H7a5 5 0 0 0 0 10h9a3 3 0 0 0 3-3z" />
+    <path d="M12 6v-2M12 20v2M5 12H3M21 12h2" />
+  </svg>
+);
+
+const CloudMoonIcon = ({
+  size = "w-6 h-6",
+  className = "",
+  animate = false,
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`${size} text-gray-400 ${className}`}
+  >
+    <path d="M12 2a4 4 0 0 0-4 4 4 4 0 0 0 4 4" />
+    <path d="M19 16a3 3 0 0 0-3-3H7a5 5 0 0 0 0 10h9a3 3 0 0 0 3-3z" />
+    <path d="M10 2a4 4 0 0 1 4 4" />
+    <path d="M10 2a4 4 0 0 0-4 4 4 4 0 0 0 4 4" />
+  </svg>
+);
+
+const CloudRainIcon = ({
+  size = "w-6 h-6",
+  className = "",
+  animate = false,
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`${size} text-blue-400 ${className} ${
+      animate ? "animate-bounce" : ""
+    }`}
+  >
+    <path d="M12 2a4 4 0 0 0-4 4 4 4 0 0 0 4 4" />
+    <path d="M19 16a3 3 0 0 0-3-3H7a5 5 0 0 0 0 10h9a3 3 0 0 0 3-3z" />
+    <path d="M12 2v2M12 22v2M5 12H3M21 12h2" />
+    <path d="M16 13l-4 8-4-8z" />
+    <path d="M12 6l-2-4" />
+    <path d="M12 18l-2 4" />
+  </svg>
+);
+
+// --- Main Component ---
 const WeatherDashboard: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isCelsius, setIsCelsius] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [currentWeather, setCurrentWeather] = useState<WeatherData>({
     location: "Athens",
@@ -63,14 +168,14 @@ const WeatherDashboard: React.FC = () => {
     sunset: "07:57 PM",
   });
 
-  const [forecast] = useState<ForecastDay[]>([
+  const [forecast, setForecast] = useState<ForecastDay[]>([
     {
       day: "Friday",
       date: "1 Sep",
       high: 29,
       low: 22,
       condition: "Sunny",
-      icon: "sun",
+      icon: "sunny",
     },
     {
       day: "Saturday",
@@ -78,7 +183,7 @@ const WeatherDashboard: React.FC = () => {
       high: 22,
       low: 18,
       condition: "Cloudy",
-      icon: "cloud",
+      icon: "cloudy",
     },
     {
       day: "Sunday",
@@ -86,7 +191,7 @@ const WeatherDashboard: React.FC = () => {
       high: 27,
       low: 20,
       condition: "Sunny",
-      icon: "sun",
+      icon: "sunny",
     },
     {
       day: "Monday",
@@ -94,7 +199,7 @@ const WeatherDashboard: React.FC = () => {
       high: 18,
       low: 12,
       condition: "Rainy",
-      icon: "rain",
+      icon: "rainy",
     },
     {
       day: "Tuesday",
@@ -102,11 +207,11 @@ const WeatherDashboard: React.FC = () => {
       high: 16,
       low: 10,
       condition: "Cloudy",
-      icon: "cloud",
+      icon: "cloudy",
     },
   ]);
 
-  const [hourlyForecast] = useState<HourlyForecast[]>([
+  const [hourlyForecast, setHourlyForecast] = useState<HourlyForecast[]>([
     { time: "12:00", temp: 26, condition: "Sunny", windSpeed: 15 },
     { time: "15:00", temp: 27, condition: "Sunny", windSpeed: 12 },
     { time: "18:00", temp: 27, condition: "Cloudy", windSpeed: 10 },
@@ -122,21 +227,87 @@ const WeatherDashboard: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Simulate real-time weather updates
-  useEffect(() => {
-    const weatherTimer = setInterval(() => {
-      setCurrentWeather((prev) => ({
-        ...prev,
-        temperature: prev.temperature + (Math.random() - 0.5) * 0.2,
-        humidity: Math.max(
-          30,
-          Math.min(90, prev.humidity + (Math.random() - 0.5) * 2)
-        ),
-      }));
-    }, 30000);
+  // --- Simulated API Call for Weather Data ---
+  const fetchWeatherData = async (location: string) => {
+    setIsLoading(true);
+    // Simulate API delay
+    await new Promise((resolve) => setTimeout(resolve, 1500));
 
-    return () => clearInterval(weatherTimer);
-  }, []);
+    let newCondition = "Sunny";
+    let newTemp = 25;
+    let newFeelsLike = 23;
+    let newHumidity = 50;
+    const random = Math.random();
+
+    // Determine condition based on location and randomness
+    const lowerCaseLocation = location.toLowerCase();
+    if (
+      lowerCaseLocation.includes("london") ||
+      lowerCaseLocation.includes("united kingdom")
+    ) {
+      newCondition = random > 0.5 ? "Rainy" : "Cloudy";
+      newTemp = random > 0.5 ? 12 : 15;
+      newFeelsLike = random > 0.5 ? 10 : 13;
+      newHumidity = random > 0.5 ? 85 : 75;
+    } else if (
+      lowerCaseLocation.includes("new york") ||
+      lowerCaseLocation.includes("united states")
+    ) {
+      newCondition = random > 0.7 ? "Cloudy" : "Sunny";
+      newTemp = random > 0.7 ? 20 : 28;
+      newFeelsLike = random > 0.7 ? 18 : 26;
+      newHumidity = random > 0.7 ? 65 : 45;
+    } else if (lowerCaseLocation.includes("seattle")) {
+      newCondition = "Rainy";
+      newTemp = 14;
+      newFeelsLike = 12;
+      newHumidity = 90;
+    } else if (lowerCaseLocation.includes("tokyo")) {
+      newCondition = random > 0.5 ? "Cloudy" : "Rainy";
+      newTemp = random > 0.5 ? 20 : 22;
+      newFeelsLike = random > 0.5 ? 20 : 22;
+      newHumidity = random > 0.5 ? 80 : 70;
+    } else {
+      // Default or "sunny" location
+      newCondition = random > 0.6 ? "Sunny" : "Cloudy";
+      newTemp = random > 0.6 ? 25 : 22;
+      newFeelsLike = random > 0.6 ? 23 : 20;
+      newHumidity = random > 0.6 ? 50 : 60;
+    }
+
+    const newWeatherData = {
+      location: location.charAt(0).toUpperCase() + location.slice(1),
+      temperature: newTemp,
+      feelsLike: newFeelsLike,
+      condition: newCondition,
+      humidity: newHumidity,
+      windSpeed: Math.round(Math.random() * 20 + 10),
+      visibility: 10,
+      uvIndex: Math.round(Math.random() * 10),
+      pressure: Math.round(Math.random() * 20 + 1000),
+      sunrise: "06:07 AM",
+      sunset: "07:57 PM",
+    };
+
+    // Simulate hourly forecast based on new data
+    const newHourlyForecast = Array.from({ length: 5 }, (_, i) => {
+      let hourTemp = newTemp + (Math.random() - 0.5) * 4;
+      let hourCondition = newCondition;
+      if (Math.random() > 0.8) {
+        hourCondition = hourCondition === "Sunny" ? "Cloudy" : "Sunny";
+      }
+      return {
+        time: `${(i * 3 + 12) % 24 < 10 ? "0" : ""}${(i * 3 + 12) % 24}:00`,
+        temp: Math.round(hourTemp),
+        condition: hourCondition,
+        windSpeed: Math.round(Math.random() * 10 + 5),
+      };
+    });
+
+    setCurrentWeather(newWeatherData);
+    setHourlyForecast(newHourlyForecast);
+    setIsLoading(false);
+  };
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString("en-US", {
@@ -166,62 +337,44 @@ const WeatherDashboard: React.FC = () => {
     size: string = "w-6 h-6",
     isLarge: boolean = false
   ) => {
-    const baseClass = `${size} transition-all duration-500`;
+    const baseClass = `transition-all duration-500`;
     const hour = new Date().getHours();
     const isNight = hour < 6 || hour > 18;
 
-    // Determine what icon to show based on condition and time
-    const shouldShowRain =
-      condition.toLowerCase().includes("rain") ||
-      condition.toLowerCase().includes("storm");
-    const shouldShowCloud =
-      condition.toLowerCase().includes("cloud") && !shouldShowRain;
-    const shouldShowSun = !shouldShowRain && !shouldShowCloud;
+    const lowerCaseCondition = condition.toLowerCase();
 
-    if (shouldShowRain) {
+    if (
+      lowerCaseCondition.includes("rain") ||
+      lowerCaseCondition.includes("storm")
+    ) {
       return (
-        <CloudRain
-          className={`${baseClass} text-blue-400`}
-          style={{
-            animation: isLarge ? "bounce 1s ease-in-out infinite" : undefined,
-          }}
-        />
+        <CloudRainIcon size={size} className={baseClass} animate={isLarge} />
       );
-    } else if (shouldShowCloud) {
-      return (
-        <Cloud
-          className={`${baseClass} text-gray-400`}
-          style={{
-            animation: isLarge ? "float 3s ease-in-out infinite" : undefined,
-          }}
-        />
+    } else if (lowerCaseCondition.includes("cloudy")) {
+      return isNight ? (
+        <CloudMoonIcon size={size} className={baseClass} />
+      ) : (
+        <CloudSunIcon size={size} className={baseClass} />
       );
     } else {
-      return (
-        <Sun
-          className={`${baseClass} text-yellow-400`}
-          style={{
-            animation: isLarge ? "spin 8s linear infinite" : undefined,
-          }}
-        />
+      return isNight ? (
+        <MoonIcon size={size} className={baseClass} animate={isLarge} />
+      ) : (
+        <SunIcon size={size} className={baseClass} animate={isLarge} />
       );
     }
   };
 
-  const getCurrentLocation = () => {
-    setCurrentWeather((prev) => ({ ...prev, location: "Current Location" }));
-  };
-
   const handleSearch = () => {
     if (searchQuery.trim()) {
-      setCurrentWeather((prev) => ({ ...prev, location: searchQuery }));
+      fetchWeatherData(searchQuery.trim());
       setSearchQuery("");
     }
   };
 
   const themeClasses = isDarkMode
     ? {
-        background: "bg-gray-950",
+        background: "bg-gray-950 bg-gradient-to-br from-gray-900 to-black",
         card: "bg-gray-900 border border-gray-800",
         text: "text-white",
         subText: "text-gray-400",
@@ -229,7 +382,7 @@ const WeatherDashboard: React.FC = () => {
           "bg-gray-800 text-white placeholder-gray-500 focus:ring-blue-500",
       }
     : {
-        background: "bg-gray-100",
+        background: "bg-gray-100 bg-gradient-to-br from-blue-50 to-white",
         card: "bg-white border border-gray-200",
         text: "text-gray-900",
         subText: "text-gray-500",
@@ -239,16 +392,16 @@ const WeatherDashboard: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen ${themeClasses.background} font-sans transition-colors duration-500 p-8`}
+      className={`min-h-screen ${themeClasses.background} font-sans transition-colors duration-500 p-4 sm:p-8`}
     >
       <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
+        }
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-10px); }
         }
         @keyframes bounce {
           0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
@@ -257,14 +410,13 @@ const WeatherDashboard: React.FC = () => {
           90% { transform: translateY(-2px); }
         }
       `}</style>
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* Header */}
         <header className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <h1 className={`${themeClasses.text} text-xl font-bold`}>
-            Weather Dashboard - {isDarkMode ? "Black" : "White"} /{" "}
-            {isCelsius ? "Celsius" : "Fahrenheit"}
+            Weather Dashboard - {currentWeather.location}
           </h1>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap justify-center sm:justify-start">
             <div className="flex items-center gap-2">
               <span className={`${themeClasses.subText} text-sm`}>
                 Dark Mode
@@ -339,13 +491,6 @@ const WeatherDashboard: React.FC = () => {
                     onClick={handleSearch}
                   />
                 </div>
-                <button
-                  onClick={getCurrentLocation}
-                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md font-medium text-sm flex items-center gap-2 transition-colors duration-300"
-                >
-                  <MapPin className="w-4 h-4" />
-                  Current
-                </button>
               </div>
             </div>
 
@@ -361,7 +506,7 @@ const WeatherDashboard: React.FC = () => {
                     className="flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3 min-w-[120px]">
-                      {getWeatherIcon(day.icon)}
+                      {getWeatherIcon(day.condition)}
                       <div className={`${themeClasses.text} font-medium`}>
                         {day.day}
                       </div>
@@ -390,87 +535,97 @@ const WeatherDashboard: React.FC = () => {
           {/* Center Column: Current Weather Details */}
           <div className="md:col-span-1 lg:col-span-2 space-y-6">
             <div className={`rounded-xl p-6 ${themeClasses.card} shadow-lg`}>
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                {/* Temperature Section */}
-                <div className="flex flex-col items-center md:items-start text-center md:text-left">
-                  <div
-                    className={`text-6xl font-extrabold ${themeClasses.text} mb-1`}
-                  >
-                    {convertTemp(currentWeather.temperature)}
-                    {getTempUnit()}
-                  </div>
-                  <div className={`${themeClasses.subText} text-lg`}>
-                    Feels like {convertTemp(currentWeather.feelsLike)}
-                    {getTempUnit()}
-                  </div>
+              {isLoading ? (
+                <div className="flex justify-center items-center h-48">
+                  <p className={`${themeClasses.text} text-xl`}>Loading...</p>
                 </div>
+              ) : (
+                <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                  {/* Temperature Section */}
+                  <div className="flex flex-col items-center md:items-start text-center md:text-left">
+                    <div
+                      className={`text-6xl font-extrabold ${themeClasses.text} mb-1`}
+                    >
+                      {convertTemp(currentWeather.temperature)}
+                      {getTempUnit()}
+                    </div>
+                    <div className={`${themeClasses.subText} text-lg`}>
+                      Feels like {convertTemp(currentWeather.feelsLike)}
+                      {getTempUnit()}
+                    </div>
+                  </div>
 
-                {/* Weather Icon & Condition */}
-                <div className="flex flex-col items-center text-center">
-                  {getWeatherIcon(currentWeather.condition, "w-24 h-24", true)}
-                  <div
-                    className={`${themeClasses.text} font-semibold text-xl mt-3`}
-                  >
-                    {currentWeather.condition}
+                  {/* Weather Icon & Condition */}
+                  <div className="flex flex-col items-center text-center">
+                    {getWeatherIcon(
+                      currentWeather.condition,
+                      "w-24 h-24",
+                      true
+                    )}
+                    <div
+                      className={`${themeClasses.text} font-semibold text-xl mt-3`}
+                    >
+                      {currentWeather.condition}
+                    </div>
                   </div>
-                </div>
 
-                {/* Right Stats */}
-                <div className="grid grid-cols-2 gap-4 flex-grow max-w-sm">
-                  <div className="flex items-center gap-2">
-                    <Droplets className="w-6 h-6 text-blue-500" />
-                    <div>
-                      <div className={`text-xs ${themeClasses.subText}`}>
-                        Humidity
-                      </div>
-                      <div
-                        className={`text-sm font-semibold ${themeClasses.text}`}
-                      >
-                        {Math.round(currentWeather.humidity)}%
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Wind className="w-6 h-6 text-blue-500" />
-                    <div>
-                      <div className={`text-xs ${themeClasses.subText}`}>
-                        Wind Speed
-                      </div>
-                      <div
-                        className={`text-sm font-semibold ${themeClasses.text}`}
-                      >
-                        {currentWeather.windSpeed} km/h
+                  {/* Right Stats */}
+                  <div className="grid grid-cols-2 gap-4 flex-grow max-w-sm">
+                    <div className="flex items-center gap-2">
+                      <Droplets className="w-6 h-6 text-blue-500" />
+                      <div>
+                        <div className={`text-xs ${themeClasses.subText}`}>
+                          Humidity
+                        </div>
+                        <div
+                          className={`text-sm font-semibold ${themeClasses.text}`}
+                        >
+                          {Math.round(currentWeather.humidity)}%
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Thermometer className="w-6 h-6 text-blue-500" />
-                    <div>
-                      <div className={`text-xs ${themeClasses.subText}`}>
-                        UV Index
-                      </div>
-                      <div
-                        className={`text-sm font-semibold ${themeClasses.text}`}
-                      >
-                        {currentWeather.uvIndex}
+                    <div className="flex items-center gap-2">
+                      <Wind className="w-6 h-6 text-blue-500" />
+                      <div>
+                        <div className={`text-xs ${themeClasses.subText}`}>
+                          Wind Speed
+                        </div>
+                        <div
+                          className={`text-sm font-semibold ${themeClasses.text}`}
+                        >
+                          {currentWeather.windSpeed} km/h
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-6 h-6 text-yellow-500" />
-                    <div>
-                      <div className={`text-xs ${themeClasses.subText}`}>
-                        Pressure
+                    <div className="flex items-center gap-2">
+                      <Thermometer className="w-6 h-6 text-blue-500" />
+                      <div>
+                        <div className={`text-xs ${themeClasses.subText}`}>
+                          UV Index
+                        </div>
+                        <div
+                          className={`text-sm font-semibold ${themeClasses.text}`}
+                        >
+                          {currentWeather.uvIndex}
+                        </div>
                       </div>
-                      <div
-                        className={`text-sm font-semibold ${themeClasses.text}`}
-                      >
-                        {currentWeather.pressure} hPa
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Zap className="w-6 h-6 text-yellow-500" />
+                      <div>
+                        <div className={`text-xs ${themeClasses.subText}`}>
+                          Pressure
+                        </div>
+                        <div
+                          className={`text-sm font-semibold ${themeClasses.text}`}
+                        >
+                          {currentWeather.pressure} hPa
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
               <div className="mt-6 pt-4 border-t border-gray-700/50 flex flex-col sm:flex-row gap-4 justify-between">
                 <div className="flex items-center gap-3">
                   <Sunrise className="w-6 h-6 text-orange-500" />
@@ -506,15 +661,15 @@ const WeatherDashboard: React.FC = () => {
                 {hourlyForecast.map((hour, index) => (
                   <div
                     key={index}
-                    className={`flex-shrink-0 text-center p-4 rounded-xl min-w-[100px] transition-all duration-300 ${
+                    className={`flex flex-col flex-shrink-0 items-center text-center p-4 rounded-xl min-w-[100px] transition-all duration-300 ${
                       isDarkMode ? "bg-gray-800" : "bg-gray-200"
                     } ${isDarkMode ? "text-white" : "text-gray-900"} `}
                   >
-                    <div className="text-sm font-semibold mb-2">
-                      {hour.time}
-                    </div>
                     <div className="mb-2 flex justify-center">
-                      {getWeatherIcon(hour.condition, "w-8 h-8")}
+                      {getWeatherIcon(hour.condition, "w-10 h-10")}
+                    </div>
+                    <div className="text-sm font-semibold mb-1">
+                      {hour.time}
                     </div>
                     <div className="text-xl font-bold mb-1">
                       {convertTemp(hour.temp)}
